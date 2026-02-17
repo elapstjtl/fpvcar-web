@@ -79,7 +79,7 @@ export default function App() {
   const [pressedKeys, setPressedKeys] = useState(new Set());
   
   // WebSocket 相关状态 (默认设为你的安全 WSS 地址)
-  const [wsUrl, setWsUrl] = useState('wss://elapstjtl.site:8765/controller?token=supernova2026_secret_key');
+  const [wsUrl, setWsUrl] = useState('wss://elapstjtl.site:8765/controller?token=');
   const [connectionStatus, setConnectionStatus] = useState('disconnected');
   const wsRef = useRef(null);
 
