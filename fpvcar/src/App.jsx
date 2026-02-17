@@ -77,14 +77,17 @@ export default function App() {
   const [logs, setLogs] = useState([]);
   const [isStreamOn, setIsStreamOn] = useState(false);
   const [pressedKeys, setPressedKeys] = useState(new Set());
+  const keysRef = useRef(new Set()); // 用于实时逻辑控制，永远保持最新且无延迟
   
   // WebSocket 相关状态 (默认设为你的安全 WSS 地址)
-  const [wsUrl, setWsUrl] = useState('wss://elapstjtl.site:8765/controller?token=');
+  // websocket 地址设置位置
+  const [wsUrl, setWsUrl] = useState('wss://elapstjtl.site:8765/controller?token=supernova2026_secret_key');
   const [connectionStatus, setConnectionStatus] = useState('disconnected');
   const wsRef = useRef(null);
-
-  // 视频流地址
-  const [videoSource, setVideoSource] = useState(''); 
+  const shouldReconnectRef = useRef(false);
+  const reconnectTimeoutRef = useRef(null);
+  const heartbeatRef = useRef(null); // 心跳定时器
+  const [videoSource, setVideoSource] = useState('https://elapstjtl.site:9443/index/api/webrtc?app=live&stream=test');
 
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [activeAction, setActiveAction] = useState('stopAll');
@@ -103,7 +106,15 @@ export default function App() {
 
   // WebSocket 连接逻辑
   const connectWebSocket = useCallback(() => {
+    // 清除可能存在的重连定时器
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
+    
     if (wsRef.current) wsRef.current.close();
+    
+    shouldReconnectRef.current = true; // 标记为应该重连
 
     if (!wsUrl.startsWith('ws://') && !wsUrl.startsWith('wss://')) {
       addLog('ERR', '地址必须以 ws:// 或 wss:// 开头');
@@ -142,8 +153,16 @@ export default function App() {
 
       socket.onclose = (event) => {
         setConnectionStatus('disconnected');
-        addLog('SYS', `连接已断开 (Code: ${event.code})`);
         wsRef.current = null;
+        
+        if (shouldReconnectRef.current) {
+          addLog('SYS', `连接断开 (Code: ${event.code})，3秒后尝试重连...`);
+          reconnectTimeoutRef.current = setTimeout(() => {
+            connectWebSocket();
+          }, 3000);
+        } else {
+          addLog('SYS', `连接已断开 (Code: ${event.code})`);
+        }
       };
 
       wsRef.current = socket;
@@ -154,6 +173,13 @@ export default function App() {
   }, [wsUrl, addLog]);
 
   const disconnectWebSocket = useCallback(() => {
+    shouldReconnectRef.current = false; // 用户主动断开，不重连
+    
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
+
     if (wsRef.current) {
       if (wsRef.current.readyState === WebSocket.OPEN) {
         wsRef.current.send(JSON.stringify({ action: 'stopAll' }));
@@ -164,15 +190,18 @@ export default function App() {
 
   useEffect(() => {
     return () => {
+      shouldReconnectRef.current = false;
       if (wsRef.current) wsRef.current.close();
+      if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
+      if (heartbeatRef.current) clearInterval(heartbeatRef.current);
     };
   }, []);
 
   // 发送指令
-  const sendCommand = useCallback((payload, isEmergency = false) => {
+  const sendCommand = useCallback((payload, isEmergency = false, silent = false) => {
     const message = JSON.stringify(payload);
     
-    if (!isEmergency) {
+    if (!isEmergency && !silent) {
       addLog('TX', message);
     }
 
@@ -186,7 +215,7 @@ export default function App() {
     }
 
     // 模拟模式回显 (仅在断开连接时触发)
-    if (connectionStatus !== 'connected' && !isEmergency) {
+    if (connectionStatus !== 'connected' && !isEmergency && !silent) {
        setTimeout(() => {
          let responseMsg = "";
          if (payload.action) responseMsg = `[SIM] ${payload.action} executed`;
@@ -196,12 +225,19 @@ export default function App() {
     }
   }, [connectionStatus, addLog]);
 
-  // 安全机制
+  // 安全机制（通过 ref 调用，无需依赖 sendCommand/addLog，监听器只注册一次）
   useEffect(() => {
     const handleSafetyStop = () => {
       if (lastActionRef.current !== 'stopAll') {
-        sendCommand({ action: 'stopAll' }, true);
+        sendCommandRef.current({ action: 'stopAll' }, true);
+        lastActionRef.current = 'stopAll';
         setPressedKeys(new Set());
+        keysRef.current.clear();
+        if (heartbeatRef.current) {
+          clearInterval(heartbeatRef.current);
+          heartbeatRef.current = null;
+        }
+        setActiveAction('stopAll');
       }
     };
     window.addEventListener('beforeunload', handleSafetyStop);
@@ -210,7 +246,7 @@ export default function App() {
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
     const handleBlur = () => {
-      if (pressedKeys.size > 0) {
+      if (keysRef.current.size > 0) {
         addLog('SYS', '窗口失焦 - 触发安全急停');
         handleSafetyStop();
       }
@@ -221,14 +257,14 @@ export default function App() {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('blur', handleBlur);
     };
-  }, [sendCommand, addLog, pressedKeys]); 
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 计算动作
   const calculateAction = useCallback((keys) => {
-    const w = (keys.has('w') || keys.has('W')) && !(keys.has('s') || keys.has('S'));
-    const s = (keys.has('s') || keys.has('S')) && !(keys.has('w') || keys.has('W'));
-    const a = (keys.has('a') || keys.has('A')) && !(keys.has('d') || keys.has('D'));
-    const d = (keys.has('d') || keys.has('D')) && !(keys.has('a') || keys.has('A'));
+    const w = keys.has('w') && !keys.has('s');
+    const s = keys.has('s') && !keys.has('w');
+    const a = keys.has('a') && !keys.has('d');
+    const d = keys.has('d') && !keys.has('a');
 
     if (w && a) return 'moveForwardAndTurnLeft';
     if (w && d) return 'moveForwardAndTurnRight';
@@ -242,38 +278,96 @@ export default function App() {
     return 'stopAll';
   }, []);
 
+  // 引用 sendCommand，确保 setInterval 总是能调用最新的函数
+  const sendCommandRef = useRef(sendCommand);
+  useEffect(() => {
+    sendCommandRef.current = sendCommand;
+  }, [sendCommand]);
+
+  // 用于在事件处理中直接调用
+  const processAction = useCallback(() => {
+    // 1. 直接从 Ref 获取最新的 Set，无需等待 State 更新
+    const currentKeys = keysRef.current;
+    
+    // 2. 计算动作
+    const action = calculateAction(currentKeys);
+    
+    // 3. 立即发送 (跳过 React 渲染循环)
+    // 只有当动作改变时才立即发送，或者如果需要通过心跳维持
+    if (action !== lastActionRef.current) {
+      sendCommandRef.current({ action: action });
+      lastActionRef.current = action;
+      setActiveAction(action); // 这会触发渲染，但指令已经发出去了
+    }
+
+    // 4. 管理心跳定时器
+    // 如果有动作（非 stopAll），且定时器未启动，则启动定时器
+    if (action !== 'stopAll' && !heartbeatRef.current) {
+        // 设置 100ms 发送一次心跳 (10Hz)
+        heartbeatRef.current = setInterval(() => {
+            // 在定时器内部，重新获取当前应该执行的动作并发送
+            const currentAction = calculateAction(keysRef.current);
+            // 默认心跳不记录日志 (silent=true)
+            sendCommandRef.current({ action: currentAction }, false, true);
+        }, 100); 
+    } 
+    // 如果动作变成了 stopAll，清除定时器
+    else if (action === 'stopAll' && heartbeatRef.current) {
+        clearInterval(heartbeatRef.current);
+        heartbeatRef.current = null;
+    }
+  }, [calculateAction]); // processAction 不再依赖 sendCommand，因为使用了 ref
+
   const handleKeyDown = useCallback((e) => {
     if (e.target.tagName === 'INPUT') return;
     if (e.repeat) return; 
+
+    // ESC 急停
+    if (e.key === 'Escape') {
+      keysRef.current.clear();
+      setPressedKeys(new Set());
+      if (heartbeatRef.current) {
+        clearInterval(heartbeatRef.current);
+        heartbeatRef.current = null;
+      }
+      sendCommandRef.current({ action: 'stopAll' }, true);
+      lastActionRef.current = 'stopAll';
+      setActiveAction('stopAll');
+      addLog('SYS', 'ESC 急停已触发');
+      return;
+    }
+
     const key = e.key.toLowerCase();
     if (['w', 'a', 's', 'd'].includes(key)) {
+      // 1. 逻辑层：立即更新 Ref 并发送指令
+      keysRef.current.add(key);
+      processAction();
+
+      // 2. UI 层：调度状态更新 (UI 延迟不影响控制)
       setPressedKeys(prev => {
         const newKeys = new Set(prev);
         newKeys.add(key);
         return newKeys;
       });
     }
-  }, []);
+  }, [processAction, addLog]);
 
   const handleKeyUp = useCallback((e) => {
     const key = e.key.toLowerCase();
     if (['w', 'a', 's', 'd'].includes(key)) {
+      // 1. 逻辑层：立即更新 Ref 并发送指令
+      keysRef.current.delete(key);
+      processAction();
+
+      // 2. UI 层
       setPressedKeys(prev => {
         const newKeys = new Set(prev);
         newKeys.delete(key);
         return newKeys;
       });
     }
-  }, []);
+  }, [processAction]);
 
-  useEffect(() => {
-    const newAction = calculateAction(pressedKeys);
-    if (newAction !== lastActionRef.current) {
-      sendCommand({ action: newAction });
-      lastActionRef.current = newAction;
-      setActiveAction(newAction);
-    }
-  }, [pressedKeys, calculateAction, sendCommand]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -350,7 +444,7 @@ export default function App() {
             <Activity className="text-blue-400 animate-pulse w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-wider text-white">RC CONTROLLER</h1>
+            <h1 className="text-xl font-bold tracking-wider text-white">FPVCAR CONTROLLER</h1>
             <p className="text-xs text-slate-500 font-mono tracking-widest uppercase">Websocket Interface</p>
           </div>
         </div>
@@ -469,6 +563,8 @@ export default function App() {
                   onMouseDown={() => handleManualBtnStart('w')} 
                   onMouseUp={() => handleManualBtnStop('w')}
                   onMouseLeave={() => handleManualBtnStop('w')}
+                  onTouchStart={(e) => { e.preventDefault(); handleManualBtnStart('w'); }}
+                  onTouchEnd={(e) => { e.preventDefault(); handleManualBtnStop('w'); }}
                   className={getKeyClass('w')}
                 >
                   <ArrowUp className="w-8 h-8 mb-1" />
@@ -484,6 +580,8 @@ export default function App() {
                   onMouseDown={() => handleManualBtnStart('a')} 
                   onMouseUp={() => handleManualBtnStop('a')}
                   onMouseLeave={() => handleManualBtnStop('a')}
+                  onTouchStart={(e) => { e.preventDefault(); handleManualBtnStart('a'); }}
+                  onTouchEnd={(e) => { e.preventDefault(); handleManualBtnStop('a'); }}
                   className={getKeyClass('a')}
                 >
                   <ArrowLeft className="w-8 h-8 mb-1" />
@@ -494,6 +592,8 @@ export default function App() {
                   onMouseDown={() => handleManualBtnStart('s')} 
                   onMouseUp={() => handleManualBtnStop('s')}
                   onMouseLeave={() => handleManualBtnStop('s')}
+                  onTouchStart={(e) => { e.preventDefault(); handleManualBtnStart('s'); }}
+                  onTouchEnd={(e) => { e.preventDefault(); handleManualBtnStop('s'); }}
                   className={getKeyClass('s')}
                 >
                   <ArrowDown className="w-8 h-8 mb-1" />
@@ -504,6 +604,8 @@ export default function App() {
                   onMouseDown={() => handleManualBtnStart('d')} 
                   onMouseUp={() => handleManualBtnStop('d')}
                   onMouseLeave={() => handleManualBtnStop('d')}
+                  onTouchStart={(e) => { e.preventDefault(); handleManualBtnStart('d'); }}
+                  onTouchEnd={(e) => { e.preventDefault(); handleManualBtnStop('d'); }}
                   className={getKeyClass('d')}
                 >
                   <ArrowRight className="w-8 h-8 mb-1" />
