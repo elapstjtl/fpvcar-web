@@ -18,50 +18,52 @@ import {
   Tv
 } from 'lucide-react';
 
-// === 日志组件 (已修改：清除按钮移至顶部) ===
+// === 日志组件 (样式升级：Dark Tech 风格) ===
 const LogPanel = memo(({ logs, onClear }) => {
   return (
-    <div className="bg-slate-800/80 backdrop-blur-md rounded-xl border border-slate-700/50 flex flex-col h-[600px] lg:h-auto overflow-hidden shadow-xl">
-      {/* 顶部 Header：包含标题和清除按钮 */}
-      <div className="bg-slate-900/90 p-3 border-b border-slate-700/50 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Terminal className="w-4 h-4 text-emerald-400" />
-          <span className="text-sm font-semibold text-slate-200 tracking-wide">SYSTEM LOG</span>
+    <div className="bg-[#0B1120]/80 backdrop-blur-xl rounded-2xl border border-white/5 flex flex-col h-[600px] lg:h-auto overflow-hidden shadow-2xl shadow-black/50">
+      {/* 顶部 Header */}
+      <div className="bg-[#0F172A]/90 p-4 border-b border-white/5 flex items-center justify-between gap-2 backdrop-blur-md">
+        <div className="flex items-center gap-2.5">
+          <div className="p-1.5 bg-emerald-500/10 rounded-md border border-emerald-500/20">
+            <Terminal className="w-3.5 h-3.5 text-emerald-400" />
+          </div>
+          <span className="text-xs font-bold text-slate-200 tracking-[0.2em] font-mono">SYSTEM_LOG</span>
         </div>
         
         <button 
            onClick={onClear}
-           className="text-[10px] px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-all active:scale-95 border border-slate-700 hover:border-slate-600"
+           className="text-[10px] px-3 py-1.5 rounded-lg bg-slate-800/50 hover:bg-slate-700/80 text-slate-400 hover:text-white transition-all active:scale-95 border border-white/5 hover:border-white/10 font-medium tracking-wide"
          >
-           清除日志
+           CLEAR
          </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-3 font-mono text-xs scrollbar-thin scrollbar-thumb-slate-600">
+      <div className="flex-1 overflow-y-auto p-4 space-y-2.5 font-mono text-xs scrollbar-thin scrollbar-track-transparent scrollbar-thumb-slate-700/50 hover:scrollbar-thumb-slate-600">
         {logs.length === 0 && (
-          <div className="flex flex-col items-center justify-center h-full text-slate-600 gap-2 opacity-60">
-            <Activity className="w-8 h-8" />
-            <span className="italic">等待指令...</span>
+          <div className="flex flex-col items-center justify-center h-full text-slate-600 gap-3 opacity-40">
+            <Activity className="w-10 h-10" />
+            <span className="italic tracking-wider">AWAITING DATA STREAM...</span>
           </div>
         )}
         {logs.map((log) => (
-          <div key={log.id} className="animate-in slide-in-from-left-2 fade-in duration-300">
-            <div className="flex items-center gap-2 mb-1 opacity-70">
-              <span className="text-slate-400">[{log.time}]</span>
-              <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
-                log.type === 'TX' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
-                log.type === 'RX' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
-                log.type === 'SYS' ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20' :
-                'bg-red-500/10 text-red-400 border-red-500/20'
+          <div key={log.id} className="animate-in slide-in-from-left-2 fade-in duration-300 group">
+            <div className="flex items-center gap-2 mb-1 opacity-60 group-hover:opacity-100 transition-opacity">
+              <span className="text-slate-500 text-[10px] tracking-tight">[{log.time}]</span>
+              <span className={`px-1.5 py-px rounded-[4px] text-[9px] font-bold border tracking-wider ${
+                log.type === 'TX' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20 shadow-[0_0_8px_rgba(59,130,246,0.1)]' :
+                log.type === 'RX' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 shadow-[0_0_8px_rgba(16,185,129,0.1)]' :
+                log.type === 'SYS' ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20 shadow-[0_0_8px_rgba(234,179,8,0.1)]' :
+                'bg-red-500/10 text-red-400 border-red-500/20 shadow-[0_0_8px_rgba(239,68,68,0.1)]'
               }`}>
                 {log.type}
               </span>
             </div>
-            <div className={`p-3 rounded-lg border-l-2 font-medium break-all whitespace-pre-wrap shadow-sm ${
-              log.type === 'TX' ? 'bg-[#0f172a] text-slate-300 border-blue-500' : 
-              log.type === 'RX' ? 'bg-[#0f172a] text-slate-300 border-emerald-500' :
-              log.type === 'SYS' ? 'bg-[#0f172a] text-yellow-100/80 border-yellow-500' :
-              'bg-red-950/30 text-red-200 border-red-500'
+            <div className={`p-2.5 rounded-lg border-l-[3px] font-medium break-all whitespace-pre-wrap shadow-sm transition-colors ${
+              log.type === 'TX' ? 'bg-blue-950/20 text-blue-100/90 border-blue-500/50 hover:bg-blue-900/20' : 
+              log.type === 'RX' ? 'bg-emerald-950/20 text-emerald-100/90 border-emerald-500/50 hover:bg-emerald-900/20' :
+              log.type === 'SYS' ? 'bg-yellow-950/20 text-yellow-100/90 border-yellow-500/50 hover:bg-yellow-900/20' :
+              'bg-red-950/30 text-red-200 border-red-500/50 hover:bg-red-900/30'
             }`}>
               {log.message}
             </div>
@@ -388,71 +390,74 @@ export default function App() {
   const handleManualBtnStart = (key) => handleKeyDown({ key, repeat: false, target: { tagName: 'BUTTON' } });
   const handleManualBtnStop = (key) => handleKeyUp({ key });
 
-  // === 3D 按键样式定义 ===
+  // === 3D 按键样式定义 (Dark Tech 风格) ===
   const getKeyClass = (key) => {
     const isPressed = pressedKeys.has(key);
-    const base = "relative group flex flex-col items-center justify-center rounded-xl transition-all duration-75 select-none touch-manipulation border-b-4";
+    const base = "relative group flex flex-col items-center justify-center rounded-2xl transition-all duration-100 select-none touch-manipulation border-b-[6px] active:border-b-0 active:translate-y-[6px]";
     
     if (isPressed) {
-      return `${base} bg-blue-500 border-blue-700 translate-y-1 border-b-0 shadow-inner text-white`;
+      return `${base} bg-blue-600 border-blue-800 translate-y-[6px] border-b-0 shadow-[0_0_20px_rgba(37,99,235,0.4)] text-white`;
     }
-    return `${base} bg-slate-700 border-slate-900 text-slate-400 hover:bg-slate-600 hover:-translate-y-0.5 hover:shadow-lg hover:text-white`;
+    return `${base} bg-[#1E293B] border-[#0F172A] text-slate-400 hover:bg-[#334155] hover:text-white hover:border-[#1E293B] hover:shadow-lg hover:shadow-blue-900/10`;
   };
 
   // === 斜向按键样式定义 ===
   const getDiagonalKeyClass = (key1, key2) => {
     const isPressed = pressedKeys.has(key1) && pressedKeys.has(key2);
-    const base = "flex items-center justify-center rounded-xl transition-all duration-75 border-b-4";
+    const base = "flex items-center justify-center rounded-2xl transition-all duration-150 border border-white/5";
     
     if (isPressed) {
-      return `${base} bg-blue-500 border-blue-700 translate-y-1 border-b-0 shadow-inner text-white`;
+      return `${base} bg-blue-500/20 border-blue-500/50 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.2)] scale-105`;
     }
-    return `${base} bg-slate-800/50 border-slate-700/30 text-slate-600`;
+    return `${base} bg-[#1E293B]/50 text-slate-600`;
   };
 
   const renderConnectionBadge = () => {
     if (connectionStatus === 'connected') {
       return (
-        <div className="flex items-center gap-2 text-sm text-emerald-400 bg-emerald-950/40 px-3 py-1.5 rounded-full border border-emerald-500/20 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
-          <Wifi className="w-4 h-4" />
-          <span className="font-medium">Connected</span>
+        <div className="flex items-center gap-2 text-xs font-bold text-emerald-400 bg-emerald-950/30 px-4 py-2 rounded-full border border-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.15)] backdrop-blur-sm">
+          <Wifi className="w-3.5 h-3.5" />
+          <span className="tracking-wider">CONNECTED</span>
         </div>
       );
     } else if (connectionStatus === 'connecting') {
       return (
-        <div className="flex items-center gap-2 text-sm text-yellow-400 bg-yellow-950/40 px-3 py-1.5 rounded-full border border-yellow-500/20">
-          <Loader2 className="w-4 h-4 animate-spin" />
-          <span>Connecting...</span>
+        <div className="flex items-center gap-2 text-xs font-bold text-yellow-400 bg-yellow-950/30 px-4 py-2 rounded-full border border-yellow-500/20 backdrop-blur-sm">
+          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          <span className="tracking-wider">CONNECTING</span>
         </div>
       );
     } else {
       return (
-        <div className="flex items-center gap-2 text-sm text-slate-400 bg-slate-800/50 px-3 py-1.5 rounded-full border border-slate-600">
-          <WifiOff className="w-4 h-4" />
-          <span>Simulation Mode</span>
+        <div className="flex items-center gap-2 text-xs font-bold text-slate-400 bg-slate-800/30 px-4 py-2 rounded-full border border-white/5 backdrop-blur-sm">
+          <WifiOff className="w-3.5 h-3.5" />
+          <span className="tracking-wider">OFFLINE</span>
         </div>
       );
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans p-4 md:p-8 touch-manipulation selection:bg-blue-500/30">
+    <div className="min-h-screen bg-[#020617] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#1e293b] via-[#0f172a] to-black text-slate-200 font-sans p-4 md:p-8 touch-manipulation selection:bg-emerald-500/30 overflow-x-hidden">
       {/* 顶部栏 */}
-      <header className="flex flex-col md:flex-row justify-between items-center mb-8 bg-slate-900/60 backdrop-blur-md p-4 rounded-2xl shadow-2xl border border-slate-800 gap-4 md:gap-0">
-        <div className="flex items-center gap-4 w-full md:w-auto">
-          <div className="p-2 bg-blue-500/10 rounded-lg border border-blue-500/20">
+      <header className="flex flex-col md:flex-row justify-between items-center mb-8 bg-[#0F172A]/60 backdrop-blur-xl p-4 rounded-3xl border border-white/5 shadow-2xl gap-4 md:gap-0 relative overflow-hidden">
+        {/* 顶部光效装饰 */}
+        <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-blue-500/50 to-transparent opacity-50"></div>
+
+        <div className="flex items-center gap-5 w-full md:w-auto relative z-10">
+          <div className="p-2.5 bg-blue-500/10 rounded-2xl border border-blue-500/20 shadow-[0_0_15px_rgba(59,130,246,0.15)]">
             <Activity className="text-blue-400 animate-pulse w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-xl font-bold tracking-wider text-white">FPVCAR CONTROLLER</h1>
-            <p className="text-xs text-slate-500 font-mono tracking-widest uppercase">Websocket Interface</p>
+            <h1 className="text-2xl font-black tracking-widest text-white uppercase font-mono">FPV<span className="text-blue-500">CAR</span></h1>
+            <p className="text-[10px] text-slate-400 font-bold tracking-[0.3em] uppercase">Control Interface V2.0</p>
           </div>
         </div>
-        <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end">
+        <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-end relative z-10">
           {renderConnectionBadge()}
           <button 
             onClick={() => setIsConfigOpen(!isConfigOpen)}
-            className={`p-2.5 rounded-xl transition-all border ${isConfigOpen ? 'bg-slate-700 border-slate-500 text-white' : 'hover:bg-slate-800 border-transparent text-slate-400 hover:text-white'}`}
+            className={`p-3 rounded-full transition-all border ${isConfigOpen ? 'bg-slate-700 border-slate-500 text-white shadow-[0_0_15px_rgba(255,255,255,0.1)]' : 'bg-slate-800/50 border-white/5 text-slate-400 hover:bg-slate-700 hover:text-white hover:border-white/20'}`}
           >
             <Settings className="w-5 h-5" />
           </button>
@@ -461,30 +466,32 @@ export default function App() {
 
       {/* 配置面板 */}
       {isConfigOpen && (
-        <div className="mb-6 bg-slate-800/90 backdrop-blur-xl p-6 rounded-2xl border border-slate-700 animate-in fade-in slide-in-from-top-4 shadow-2xl z-50">
-          <h3 className="font-semibold mb-4 flex items-center gap-2 text-blue-400 border-b border-slate-700 pb-2">
-            <Settings className="w-4 h-4" /> System Configuration
+        <div className="mb-8 bg-[#0F172A]/90 backdrop-blur-2xl p-8 rounded-3xl border border-white/10 animate-in fade-in slide-in-from-top-4 shadow-2xl z-50 relative">
+          <div className="absolute inset-0 bg-grid-white/[0.02] bg-[length:20px_20px] rounded-3xl pointer-events-none"></div>
+          <h3 className="font-bold mb-6 flex items-center gap-3 text-blue-400 border-b border-white/5 pb-4 relative z-10">
+            <Settings className="w-5 h-5" /> 
+            <span className="tracking-widest uppercase text-sm">System Configuration</span>
           </h3>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-xs text-slate-400 font-bold uppercase tracking-wider flex items-center gap-2">
-                <Unplug className="w-3 h-3" /> WebSocket URL
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
+            <div className="space-y-3">
+              <label className="text-[10px] text-slate-500 font-bold uppercase tracking-widest flex items-center gap-2">
+                <Unplug className="w-3 h-3" /> WebSocket Endpoint
               </label>
-              <div className="flex gap-2">
+              <div className="flex gap-3">
                 <input 
                   type="text" 
                   value={wsUrl}
                   onChange={(e) => setWsUrl(e.target.value)}
                   disabled={connectionStatus === 'connected' || connectionStatus === 'connecting'}
-                  className="flex-1 bg-black/40 border border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 disabled:opacity-50 font-mono text-slate-200"
+                  className="flex-1 bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/50 disabled:opacity-50 font-mono text-slate-300 transition-all placeholder-slate-700"
                 />
                 <button 
                   onClick={connectionStatus === 'connected' ? disconnectWebSocket : connectWebSocket}
-                  className={`px-4 py-2 rounded-lg text-sm font-bold shadow-lg transition-all active:scale-95 ${
+                  className={`px-6 py-2 rounded-xl text-xs font-bold shadow-lg transition-all active:scale-95 uppercase tracking-wider ${
                     connectionStatus === 'connected' 
-                    ? 'bg-red-500/10 text-red-400 border border-red-500/50 hover:bg-red-500/20' 
-                    : 'bg-blue-600 hover:bg-blue-500 text-white shadow-blue-900/20'
+                    ? 'bg-red-500/10 text-red-400 border border-red-500/30 hover:bg-red-500/20 hover:shadow-[0_0_15px_rgba(239,68,68,0.2)]' 
+                    : 'bg-blue-600 hover:bg-blue-500 text-white shadow-blue-600/20 hover:shadow-[0_0_15px_rgba(37,99,235,0.4)]'
                   }`}
                 >
                   {connectionStatus === 'connected' ? 'Disconnect' : 'Connect'}
@@ -492,55 +499,77 @@ export default function App() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-xs text-slate-400 font-bold uppercase tracking-wider flex items-center gap-2">
-                <Tv className="w-3 h-3" /> Video Source
+            <div className="space-y-3">
+              <label className="text-[10px] text-slate-500 font-bold uppercase tracking-widest flex items-center gap-2">
+                <Tv className="w-3 h-3" /> Video Stream URL
               </label>
               <input 
                 type="text" 
                 value={videoSource}
                 onChange={(e) => setVideoSource(e.target.value)}
                 placeholder="http://..."
-                className="w-full bg-black/40 border border-slate-600 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500 font-mono text-slate-200 placeholder-slate-600"
+                className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 font-mono text-slate-300 placeholder-slate-700 transition-all"
               />
             </div>
           </div>
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         
         {/* 左侧：主控区 */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2 space-y-8">
           
           {/* 视频窗口 */}
-          <div className="relative aspect-video bg-black rounded-2xl overflow-hidden border border-slate-800 shadow-2xl group select-none ring-1 ring-white/5">
+          <div className="relative aspect-video bg-black rounded-3xl overflow-hidden border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.5)] group select-none">
             {isStreamOn ? (
               <>
                 <iframe 
                   src={videoSource} 
-                  className="w-full h-full border-0 object-cover pointer-events-none" 
+                  className="w-full h-full border-0 object-cover pointer-events-none opacity-90" 
                   allow="autoplay; fullscreen"
                 />
-                <div className="absolute top-4 left-4 flex items-center gap-2 pointer-events-none backdrop-blur-sm bg-black/30 px-3 py-1 rounded-full border border-white/10">
-                  <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]"></span>
-                  <span className="text-xs font-mono font-bold text-white tracking-wider">LIVE</span>
+                {/* HUD Overlay */}
+                <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-black/60 via-transparent to-black/30"></div>
+                <div className="absolute top-6 left-6 flex items-center gap-3 pointer-events-none backdrop-blur-md bg-black/40 px-4 py-1.5 rounded-full border border-white/10 shadow-lg">
+                  <span className="relative flex h-2.5 w-2.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 shadow-[0_0_10px_#ef4444]"></span>
+                  </span>
+                  <span className="text-[10px] font-mono font-bold text-white tracking-[0.2em]">LIVE FEED</span>
+                </div>
+                
+                {/* 装饰性 HUD 元素 */}
+                <div className="absolute top-6 right-6 pointer-events-none opacity-50">
+                   <div className="flex gap-1">
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                      <div className="w-1 h-1 bg-white/50 rounded-full"></div>
+                   </div>
+                </div>
+                <div className="absolute bottom-6 left-6 pointer-events-none opacity-50">
+                   <div className="text-[8px] font-mono text-white/70">
+                      CAM_01 // 1080P // 60FPS
+                   </div>
                 </div>
               </>
             ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-700 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-slate-900 to-black">
-                <VideoOff className="w-16 h-16 mb-4 opacity-50" />
-                <span className="font-mono text-sm tracking-[0.2em] opacity-50">NO SIGNAL</span>
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-700 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-[#1e293b] to-[#020617]">
+                <div className="relative">
+                  <VideoOff className="w-20 h-20 mb-6 opacity-20" />
+                  <div className="absolute inset-0 bg-blue-500/20 blur-3xl rounded-full opacity-20"></div>
+                </div>
+                <span className="font-mono text-xs tracking-[0.4em] opacity-40 text-blue-200">SIGNAL LOST</span>
               </div>
             )}
             
-            <div className="absolute bottom-4 right-4 z-10">
+            <div className="absolute bottom-6 right-6 z-10">
                <button 
                 onClick={toggleCamera}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all shadow-lg backdrop-blur-md active:scale-95 border ${
+                className={`flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-xs transition-all shadow-xl backdrop-blur-xl active:scale-95 border uppercase tracking-wider ${
                   isStreamOn 
-                    ? 'bg-red-500/80 hover:bg-red-600 border-red-400/50 text-white shadow-red-900/20' 
-                    : 'bg-emerald-500/80 hover:bg-emerald-600 border-emerald-400/50 text-white shadow-emerald-900/20'
+                    ? 'bg-red-500/20 hover:bg-red-500/30 border-red-500/30 text-red-200 shadow-[0_0_20px_rgba(239,68,68,0.15)]' 
+                    : 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/30 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.15)]'
                 }`}
               >
                 {isStreamOn ? <><VideoOff className="w-4 h-4"/> Stop Feed</> : <><Video className="w-4 h-4"/> Start Feed</>}
@@ -549,14 +578,17 @@ export default function App() {
           </div>
 
           {/* 仪表盘与控制器 */}
-          <div className="bg-slate-800/50 backdrop-blur-sm p-8 rounded-2xl border border-slate-700/50 shadow-xl">
-            <div className="flex flex-col md:flex-row justify-between items-center gap-10">
+          <div className="bg-[#0F172A]/50 backdrop-blur-xl p-8 rounded-3xl border border-white/5 shadow-2xl relative overflow-hidden">
+             {/* 背景装饰 */}
+             <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 blur-[100px] rounded-full pointer-events-none"></div>
+
+            <div className="flex flex-col md:flex-row justify-between items-center gap-12 relative z-10">
               
               {/* 方向键 */}
-              <div className="grid grid-cols-3 gap-3 w-56 h-48">
+              <div className="grid grid-cols-3 gap-4 w-64 h-52">
                 {/* 第一行：左上(W+A)，前(W)，右上(W+D) */}
                 <div className={getDiagonalKeyClass('w', 'a')}>
-                  <ArrowUpLeft className={`w-6 h-6 ${pressedKeys.has('w') && pressedKeys.has('a') ? 'opacity-100' : 'opacity-40'}`} />
+                  <ArrowUpLeft className={`w-5 h-5 ${pressedKeys.has('w') && pressedKeys.has('a') ? 'opacity-100' : 'opacity-30'}`} />
                 </div>
                 
                 <button 
@@ -568,11 +600,11 @@ export default function App() {
                   className={getKeyClass('w')}
                 >
                   <ArrowUp className="w-8 h-8 mb-1" />
-                  <span className="text-[10px] font-bold opacity-60">W</span>
+                  <span className="text-[10px] font-bold opacity-50 font-mono">W</span>
                 </button>
                 
                 <div className={getDiagonalKeyClass('w', 'd')}>
-                  <ArrowUpRight className={`w-6 h-6 ${pressedKeys.has('w') && pressedKeys.has('d') ? 'opacity-100' : 'opacity-40'}`} />
+                  <ArrowUpRight className={`w-5 h-5 ${pressedKeys.has('w') && pressedKeys.has('d') ? 'opacity-100' : 'opacity-30'}`} />
                 </div>
 
                 {/* 第二行：左(A)，后(S)，右(D) */}
@@ -585,7 +617,7 @@ export default function App() {
                   className={getKeyClass('a')}
                 >
                   <ArrowLeft className="w-8 h-8 mb-1" />
-                  <span className="text-[10px] font-bold opacity-60">A</span>
+                  <span className="text-[10px] font-bold opacity-50 font-mono">A</span>
                 </button>
 
                 <button 
@@ -597,7 +629,7 @@ export default function App() {
                   className={getKeyClass('s')}
                 >
                   <ArrowDown className="w-8 h-8 mb-1" />
-                  <span className="text-[10px] font-bold opacity-60">S</span>
+                  <span className="text-[10px] font-bold opacity-50 font-mono">S</span>
                 </button>
 
                 <button 
@@ -609,39 +641,40 @@ export default function App() {
                   className={getKeyClass('d')}
                 >
                   <ArrowRight className="w-8 h-8 mb-1" />
-                  <span className="text-[10px] font-bold opacity-60">D</span>
+                  <span className="text-[10px] font-bold opacity-50 font-mono">D</span>
                 </button>
               </div>
 
               {/* 状态显示 */}
-              <div className="flex-1 w-full space-y-4">
-                <div className="bg-black/40 p-5 rounded-xl border border-slate-700/50 relative overflow-hidden backdrop-blur-md">
-                  <div className="absolute top-0 right-0 p-2 opacity-10">
-                    <Activity className="w-24 h-24" />
+              <div className="flex-1 w-full space-y-5">
+                <div className="bg-black/40 p-6 rounded-2xl border border-white/5 relative overflow-hidden backdrop-blur-md group hover:border-white/10 transition-colors">
+                  <div className="absolute top-0 right-0 p-4 opacity-[0.03] group-hover:opacity-[0.05] transition-opacity">
+                    <Activity className="w-32 h-32" />
                   </div>
                   
-                  <div className="relative z-10 space-y-4">
-                    <div className="flex items-center justify-between border-b border-slate-700/50 pb-3">
-                      <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Action State</span>
-                      <span className={`font-mono font-bold text-lg ${activeAction === 'stopAll' ? 'text-slate-400' : 'text-blue-400 shadow-[0_0_15px_rgba(96,165,250,0.3)]'}`}>
+                  <div className="relative z-10 space-y-5">
+                    <div className="flex items-center justify-between border-b border-white/5 pb-4">
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">Current Action</span>
+                      <span className={`font-mono font-bold text-lg transition-all ${activeAction === 'stopAll' ? 'text-slate-500' : 'text-blue-400 drop-shadow-[0_0_10px_rgba(59,130,246,0.5)]'}`}>
                         {activeAction}
                       </span>
                     </div>
                     
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">Video Feed</span>
-                      <div className="flex items-center gap-2">
-                        <span className={`w-2 h-2 rounded-full ${isStreamOn ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'}`}></span>
-                        <span className={`font-mono font-bold ${isStreamOn ? 'text-emerald-400' : 'text-red-400'}`}>
-                          {isStreamOn ? 'ACTIVE' : 'OFFLINE'}
+                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-[0.2em]">System Status</span>
+                      <div className="flex items-center gap-3">
+                        <span className={`w-1.5 h-1.5 rounded-full ${isStreamOn ? 'bg-emerald-500 animate-pulse shadow-[0_0_8px_#10B981]' : 'bg-red-500 shadow-[0_0_8px_#ef4444]'}`}></span>
+                        <span className={`font-mono font-bold text-sm ${isStreamOn ? 'text-emerald-400' : 'text-red-400'}`}>
+                          {isStreamOn ? 'ONLINE' : 'STANDBY'}
                         </span>
                       </div>
                     </div>
                   </div>
                 </div>
                 
-                <div className="text-xs text-slate-500 text-center font-mono">
-                  Press [W/A/S/D] to control • [ESC] Emergency Stop
+                <div className="flex justify-center gap-4 text-[10px] text-slate-600 font-mono uppercase tracking-wider">
+                  <span className="flex items-center gap-1"><span className="w-1 h-1 bg-slate-600 rounded-full"></span>WASD Control</span>
+                  <span className="flex items-center gap-1"><span className="w-1 h-1 bg-red-900/50 rounded-full"></span>ESC Emergency</span>
                 </div>
               </div>
 
